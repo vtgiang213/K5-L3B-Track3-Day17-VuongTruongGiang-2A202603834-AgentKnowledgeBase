@@ -17,7 +17,7 @@ import re
 from .crawl import load_pages
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
-_FENCE = re.compile(r"^```")
+_FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
 def fixed_chunks(page: dict, size: int = 1200, overlap: int = 200) -> list[dict]:
@@ -45,8 +45,96 @@ def heading_chunks(page: dict, max_chars: int = 2000) -> list[dict]:
         most ~max_chars, each piece keeping the same breadcrumb.
       * Chunk text = breadcrumb + "\\n\\n" + body. Use _chunk() to build the dict.
     """
-    # Part 2 — TODO: walk the lines, track the heading path, flush a chunk per section
-    raise NotImplementedError("TODO(Part 2): walk the lines, track the heading path, flush a chunk per section")
+    out: list[dict] = []
+    heading_path: list[tuple[int, str]] = []
+    section_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_size = 0
+    max_chars = max(1, max_chars)
+
+    def breadcrumb() -> str:
+        return " > ".join([page["title"], *(text for _, text in heading_path)])
+
+    def flush_section() -> None:
+        """Emit non-empty section text, grouping whole paragraphs under max_chars."""
+        nonlocal section_lines
+        body = "\n".join(section_lines).strip()
+        section_lines = []
+        if not body:
+            return
+
+        # Split only at blank lines outside fenced code. This keeps a code example
+        # intact even when it contains blank lines of its own.
+        paragraphs: list[str] = []
+        current: list[str] = []
+        fenced = False
+        active_char = ""
+        active_size = 0
+        for line in body.splitlines():
+            fence = _FENCE.match(line)
+            if fence:
+                marker = fence.group(1)
+                if not fenced:
+                    fenced = True
+                    active_char, active_size = marker[0], len(marker)
+                elif marker[0] == active_char and len(marker) >= active_size:
+                    fenced = False
+            if not fenced and not line.strip():
+                paragraph = "\n".join(current).strip()
+                if paragraph:
+                    paragraphs.append(paragraph)
+                current = []
+            else:
+                current.append(line)
+        paragraph = "\n".join(current).strip()
+        if paragraph:
+            paragraphs.append(paragraph)
+
+        pieces: list[str] = []
+        current_piece = ""
+        for paragraph in paragraphs:
+            candidate = f"{current_piece}\n\n{paragraph}" if current_piece else paragraph
+            if current_piece and len(candidate) > max_chars:
+                pieces.append(current_piece)
+                current_piece = paragraph
+            else:
+                current_piece = candidate
+        if current_piece:
+            pieces.append(current_piece)
+
+        crumb = breadcrumb()
+        for piece in pieces:
+            out.append(_chunk(page, len(out), crumb, f"{crumb}\n\n{piece}"))
+
+    lines = page["markdown"].splitlines()
+    for line in lines:
+        fence = _FENCE.match(line)
+        if fence:
+            marker = fence.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char, fence_size = marker[0], len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_size:
+                in_fence = False
+
+        heading = None if in_fence else _HEADING.match(line)
+        if not heading:
+            section_lines.append(line)
+            continue
+
+        flush_section()
+        level = len(heading.group(1))
+        text = heading.group(2).strip()
+        if level == 1:
+            # H1 names the page; the page title is already the breadcrumb root.
+            heading_path.clear()
+        else:
+            heading_path = [(n, value) for n, value in heading_path if n < level]
+            heading_path.append((level, text))
+
+    flush_section()
+    return out
 
 
 def _chunk(page: dict, i: int, breadcrumb: str, text: str) -> dict:

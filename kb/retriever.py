@@ -64,7 +64,17 @@ class BM25:
         Tokens missing from the vocabulary contribute 0.
         """
         # Part 2 — TODO: implement the BM25 formula above
-        raise NotImplementedError("TODO(Part 2): implement the BM25 formula above")
+        scores = [0.0] * len(self.docs)
+        for q in query:
+            if q not in self.idf:
+                continue
+            idf_q = self.idf[q]
+            for i, doc in enumerate(self.docs):
+                tf_q_d = self.tf[i][q]
+                len_d = self.len[i]
+                score = idf_q * tf_q_d * (self.k1 + 1) / (tf_q_d + self.k1 * (1 - self.b + self.b * len_d / self.avgdl))
+                scores[i] += score
+        return scores
 
     def top(self, query: list[str], k: int) -> list[tuple[int, float]]:
         s = self.scores(query)
@@ -78,7 +88,16 @@ def rrf(rankings: list[list[int]], k: int = 60) -> list[tuple[int, float]]:
     Returns [(id, fused_score)] sorted by score, highest first. Rank starts at 1.
     """
     # Part 2 — TODO: sum 1/(k+rank) over the lists
-    raise NotImplementedError("TODO(Part 2): sum 1/(k+rank) over the lists")
+    ranked_scores = {}
+    for ranking in rankings:
+        for rank, doc_id in enumerate(ranking, start=1):
+            score = 1 / (k + rank)
+            if doc_id in ranked_scores:
+                ranked_scores[doc_id] += score
+            else:
+                ranked_scores[doc_id] = score
+    sorted_ranked_scores = sorted(ranked_scores.items(), key=lambda x: -x[1])
+    return sorted_ranked_scores
 
 
 # ------------------------------------------------------------------ embeddings (optional)

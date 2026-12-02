@@ -1,0 +1,63 @@
+{
+  "wiki": {
+    "pages": 110,
+    "topics": 22,
+    "duplicates": 16,
+    "conflict_lines": 5,
+    "calls": 122,
+    "input_tokens": 290895,
+    "output_tokens": 97864,
+    "llm_seconds": 560.5,
+    "cost_usd": 0.6973
+  },
+  "graph": {
+    "nodes": 1100,
+    "edges": 4070,
+    "node_types": {
+      "Symbol": 266,
+      "Feature": 200,
+      "Option": 144,
+      "Page": 110,
+      "Value": 102,
+      "Component": 66,
+      "Method": 65,
+      "Library": 55,
+      "Mode": 39,
+      "Event": 30,
+      "Object": 12,
+      "Section": 11
+    },
+    "relations": {
+      "MENTIONED_IN": 1196,
+      "RELATED": 604,
+      "MENTIONS": 434,
+      "MEMBER_OF": 434,
+      "LINKS_TO": 347,
+      "CONFIGURED_BY": 236,
+      "REQUIRES": 206,
+      "PART_OF": 149,
+      "IN_SECTION": 110,
+      "NEXT": 95,
+      "DEFAULT_IS": 93,
+      "ALTERNATIVE_TO": 59,
+      "IGNORES": 41,
+      "INCOMPATIBLE_WITH": 40,
+      "REPLACED_BY": 26
+    },
+    "calls": 110,
+    "input_tokens": 195913,
+    "output_tokens": 91279,
+    "llm_seconds": 552.6,
+    "cost_usd": 1.3046,
+    "triple_validation": {
+      "proposed": 850,
+      "accepted": 850,
+      "rejected_ontology": 0,
+      "rejected_evidence": 0,
+      "normalized_types": 0,
+      "malformed_responses": 3,
+      "ontology_rejection_percent": 0.0,
+      "evidence_rejection_percent": 0.0
+    }
+  }
+}
